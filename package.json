@@ -1,0 +1,16 @@
+{
+  "name": "marquees-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npm run db:up && concurrently -k -n NEXT,FLASK -c cyan,magenta \"npm run dev:marquee\" \"npm run dev:video\"",
+    "dev:marquee": "npm --prefix ./marquee run dev",
+    "dev:video": "uv run --project ./video_transcript python app.py",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
