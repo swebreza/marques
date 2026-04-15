@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CANDIDATE
+  EMPLOYER
+}
+
+enum InviteStatus {
+  PENDING
+  STARTED
+  SUBMITTED
+  EXPIRED
+}
+
+enum InterviewStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id            String            @id @default(cuid())
+  email         String            @unique
+  passwordHash  String
+  name          String
+  role          UserRole
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  organizations Organization[]    @relation("OrganizationOwner")
+  invites       InterviewInvite[] @relation("InviteCreator")
+  interviews    Interview[]
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  owner     User     @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  jobs      Job[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Job {
+  id               String            @id @default(cuid())
+  organizationId   String
+  organization     Organization      @relation(fields: [organizationId], references: [id])
+  title            String
+  description      String
+  requiredSkills   String[]
+  minExperience    Int
+  maxExperience    Int
+  questionCount    Int               @default(3)
+  interviewMinutes Int               @default(20)
+  invites          InterviewInvite[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model InterviewInvite {
+  id             String       @id @default(cuid())
+  token          String       @unique
+  jobId          String
+  job            Job          @relation(fields: [jobId], references: [id])
+  candidateEmail String
+  status         InviteStatus @default(PENDING)
+  expiresAt      DateTime
+  createdById    String
+  createdBy      User         @relation("InviteCreator", fields: [createdById], references: [id])
+  interviews     Interview[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Interview {
+  id          String            @id @default(cuid())
+  inviteId    String
+  invite      InterviewInvite   @relation(fields: [inviteId], references: [id])
+  candidateId String
+  candidate   User              @relation(fields: [candidateId], references: [id])
+  status      InterviewStatus   @default(IN_PROGRESS)
+  startedAt   DateTime          @default(now())
+  submittedAt DateTime?
+  questions   InterviewQuestion[]
+  answers     InterviewAnswer[]
+  evaluation  InterviewEvaluation?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model InterviewQuestion {
+  id             String    @id @default(cuid())
+  interviewId    String
+  interview      Interview @relation(fields: [interviewId], references: [id])
+  questionNumber Int
+  text           String
+  createdAt      DateTime  @default(now())
+
+  @@unique([interviewId, questionNumber])
+}
+
+model InterviewAnswer {
+  id             String    @id @default(cuid())
+  interviewId    String
+  interview      Interview @relation(fields: [interviewId], references: [id])
+  questionNumber Int
+  answerText     String
+  transcriptJson Json?
+  createdAt      DateTime  @default(now())
+
+  @@unique([interviewId, questionNumber])
+}
+
+model InterviewEvaluation {
+  id                  String    @id @default(cuid())
+  interviewId         String    @unique
+  interview           Interview @relation(fields: [interviewId], references: [id])
+  overallScore        Float
+  communicationScore  Float
+  technicalScore      Float
+  problemSolvingScore Float
+  roleMatchScore      Float
+  confidenceScore     Float
+  recommendation      String
+  strengths           String[]
+  concerns            String[]
+  transcriptEvidence  Json
+  createdAt           DateTime  @default(now())
+}
